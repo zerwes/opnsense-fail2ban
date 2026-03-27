@@ -30,6 +30,7 @@ import pprint
 import sys
 
 import requests
+import urllib3
 
 
 def _cert_convert(value):
@@ -47,6 +48,10 @@ config.read(os.path.dirname(__file__) + '/opnsense-fail2ban.conf')
 api_key = config['DEFAULT']['opnsense_api_key']
 api_secret = config['DEFAULT']['opnsense_api_secret']
 ca_cert = config.getcert('DEFAULT', 'opnsense_ca_cert')
+disable_urllib_warnings = config.getboolean('DEFAULT', 'disable_urllib_warnings')
+
+if disable_urllib_warnings:
+    urllib3.disable_warnings()
 
 # /api/<module>/<controller>/<command>/[<param1>/[<param2>/...]]
 api_url = 'https://%s/api' % config['DEFAULT']['opnsense_api_host']

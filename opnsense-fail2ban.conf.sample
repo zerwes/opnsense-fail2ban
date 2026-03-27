@@ -16,3 +16,7 @@ opnsense_default_alias = F2BAN_BLOCK
 # Path to single CA cert file: Trust this certificate for TLS verification. Useful for self-signed certs
 # Path to CA cert directory: Trust the certificates within this directory for TLS verification
 opnsense_ca_cert = True
+
+# Making unverified HTTPS requests is strongly discouraged because of MitM attack possibility, however,
+# if you understand the risks and wish to disable these warnings, you can do it here
+disable_urllib_warnings = False
