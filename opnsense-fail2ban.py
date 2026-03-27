@@ -103,15 +103,6 @@ def alias_util_post(aliasaction, ip):
     _send_request(purl, headers=headers, json_param=json_param)
 
 
-def get_states(ip):
-    """query states for a defined IP"""
-    # ACL: Diagnostics: Show States
-    purl = '%s/%s/queryStates' % (api_url, 'diagnostics/firewall')
-    headers = {'Content-Type': 'application/json'}
-    json_param = {'searchPhrase': '%s' % ip}
-    return _send_request(purl, headers=headers, json_param=json_param)
-
-
 def kill_states(ip):
     """kill all states for a defined IP"""
     # ACL: Diagnostics: Show States
