@@ -145,7 +145,7 @@ parser.add_argument(
 )
 parser.add_argument(
     '-a', '--action', type=str,
-    choices=['ban', 'unban', 'flush', 'list'],
+    choices=['ban', 'unban', 'clear', 'list'],
     default='list',
     help='action to perform (default: list)'
 )
@@ -229,12 +229,12 @@ if args.action == 'unban':
 
     alias_reconfigure()
 
-if args.action == 'flush':
+if args.action == 'clear':
     if not aliascont:
-        logger.warning('no need to flush %s as it is empty', args.group)
+        logger.warning('no need to clear %s as it is empty', args.group)
         sys.exit()
     # upstream issue https://github.com/opnsense/core/issues/4196
-    # flush seems not to be persistent
+    # clear seems not to be persistent
     logger.info('delete: %s', ','.join(aliascont))
     for ip in aliascont:
         logger.info('delete %s ...', ip)
@@ -244,7 +244,7 @@ if args.action == 'flush':
         aliascont = list_alias()
         logger.debug('current cont: "%s"', '; '.join(aliascont))
         if aliascont:
-            sys.exit('ERROR: list is not flushed')
+            sys.exit('ERROR: list is not cleared')
         else:
             logger.info('OK: list is empty')
 
