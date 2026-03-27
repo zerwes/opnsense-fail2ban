@@ -24,17 +24,18 @@
 
 # pylint: disable=invalid-name,missing-module-docstring,redefined-outer-name
 
-import sys
+import argparse
+import configparser
+import json
+import logging
 import os
 import pprint
-import logging
-import argparse
-import json
+import sys
+
 import requests
-import configparser
 
 config = configparser.ConfigParser()
-config.read(os.path.dirname(__file__)+'/opnsense-fail2ban.conf')
+config.read(os.path.dirname(__file__) + '/opnsense-fail2ban.conf')
 
 # define endpoint and credentials
 api_key = config['DEFAULT']['opnsense_api_key']
@@ -46,7 +47,8 @@ api_url = 'https://%s/api' % config['DEFAULT']['opnsense_api_host']
 # default alias to use
 default_alias = config['DEFAULT']['opnsense_default_alias']
 
-class LoggingAction(argparse.Action): # pylint: disable=missing-class-docstring
+
+class LoggingAction(argparse.Action):  # pylint: disable=missing-class-docstring
     def __call__(self, parser, namespace, values, option_string=None):
         # print '%r %r %r' % (namespace, values, option_string)
         logger = logging.getLogger()
@@ -112,7 +114,7 @@ logger = logging.getLogger()
 logging.basicConfig(
     level=logging.WARN,
     format='%(levelname)s\t[%(name)s] %(funcName)s: %(message)s'
-    )
+)
 
 parser = argparse.ArgumentParser(description='manipulate a opnsense alias by adding/removing IPs')
 # pylint: disable=protected-access
@@ -122,32 +124,32 @@ parser.add_argument(
     type=str,
     choices=[k for k in logging._nameToLevel if isinstance(k, str)],
     action=LoggingAction
-    )
+)
 parser.add_argument(
     '-g', '--group', type=str,
     default=default_alias,
     help='group/alias for actions (default: %s)' % default_alias
-    )
+)
 parser.add_argument(
     '-a', '--action', type=str,
     choices=['ban', 'unban', 'flush', 'list'],
     default='list',
     help='action to perform (default: list)'
-    )
+)
 parser.add_argument(
     '-i', '--ip', type=str,
     help='IP to ban/unban'
-    )
+)
 parser.add_argument(
     '-c', '--check',
     action='store_true', default=False,
     help='re-fetch and check alias after ban/unban'
-    )
+)
 parser.add_argument(
     '-k', '--kill',
     action='store_true', default=False,
     help='kill states after ban action for a IP'
-    )
+)
 
 args = parser.parse_args()
 
@@ -172,7 +174,7 @@ if args.action == 'ban':
     if args.ip in aliascont:
         logger.warning(
             'no need to ban IP %s as it already in the list %s', args.ip, ';'.join(aliascont)
-            )
+        )
         sys.exit()
 
     alias_util_post('add', args.ip)
@@ -199,7 +201,7 @@ if args.action == 'unban':
     if args.ip not in aliascont:
         logger.warning(
             'no need to unban IP %s as it is not in the list %s', args.ip, ';'.join(aliascont)
-            )
+        )
         sys.exit()
 
     alias_util_post('delete', args.ip)
