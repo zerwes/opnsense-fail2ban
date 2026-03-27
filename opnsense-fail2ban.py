@@ -88,6 +88,7 @@ def _send_request(url, method="post", headers=None, json_param=None):
 
 def list_alias():
     """fetch alias via utils API and return a list of IPs"""
+    # ACL: Diagnostics: PF Table IP addresses
     url = '%s/%s/%s' % (api_url, 'firewall/alias_util/list', args.group,)
     cont = _send_request(url, method="get")
     return [ad['ip'] for ad in cont['rows']]
@@ -95,6 +96,7 @@ def list_alias():
 
 def alias_util_post(aliasaction, ip):
     """alias_util action"""
+    # ACL: Diagnostics: PF Table IP addresses
     purl = '%s/%s/%s/%s' % (api_url, 'firewall/alias_util', aliasaction, args.group)
     headers = {'Content-Type': 'application/json'}
     json_param = {'address': '%s' % ip}
@@ -103,6 +105,7 @@ def alias_util_post(aliasaction, ip):
 
 def get_states(ip):
     """query states for a defined IP"""
+    # ACL: Diagnostics: Show States
     purl = '%s/%s/queryStates' % (api_url, 'diagnostics/firewall')
     headers = {'Content-Type': 'application/json'}
     json_param = {'searchPhrase': '%s' % ip}
@@ -111,6 +114,7 @@ def get_states(ip):
 
 def kill_states(ip):
     """kill all states for a defined IP"""
+    # ACL: Diagnostics: Show States
     purl = '%s/%s/killStates' % (api_url, 'diagnostics/firewall')
     headers = {'Content-Type': 'application/json'}
     json_param = {'filter': '%s' % ip}
@@ -119,6 +123,7 @@ def kill_states(ip):
 
 def alias_reconfigure():
     """apply modifications to the alias list"""
+    # ACL: Firewall: Alias: Edit
     purl = '%s/%s/reconfigure' % (api_url, 'firewall/alias')
     return _send_request(purl)
 
