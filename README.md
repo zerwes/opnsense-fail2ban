@@ -63,7 +63,7 @@ Edit `opnsense-fail2ban.conf`:
 ## caveats
 
 ### ssl
-In case you use a self-signed certificate on the opnsense firewall, you must import the opnsense (ca) certificate in order to trust it. And the value defined in `opnsense_api_host` must be valid in terms of ssl (i.e. the value must match the CN or a DNS or IP entry from the Alternative Names).
+See the documentation for `opnsense_ca_cert` key within [opnsense-fail2ban.conf.sample](./opnsense-fail2ban.conf.sample).
 
 ### opnsense alias
 The opnsense alias to use should be of **Type**: *Hosts(s)* (https://docs.opnsense.org/manual/aliases.html#alias-types)

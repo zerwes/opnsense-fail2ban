@@ -1,8 +1,18 @@
 [DEFAULT]
-# opnsense firewall hostname or IP
+# OPNSense firewall hostname or IP
 opnsense_api_host = opnsense.local
-# see https://docs.opnsense.org/development/how-tos/api.html
-opnsense_api_key = <opnsense api key>
-opnsense_api_secret = <opnsense api secret>
-# define the alias name to use by default
+
+# See https://docs.opnsense.org/development/how-tos/api.html
+opnsense_api_key = <OPNSense api key>
+opnsense_api_secret = <OPNSense api secret>
+
+# Define the alias name to use by default
 opnsense_default_alias = F2BAN_BLOCK
+
+# Specify the OPNSense certificate checking. Possible values:
+#
+# True: TLS verification is enabled, using the built-in trusted certificates
+# False: TLS verification is disabled. Allows man-in-the-middle attacks
+# Path to single CA cert file: Trust this certificate for TLS verification. Useful for self-signed certs
+# Path to CA cert directory: Trust the certificates within this directory for TLS verification
+opnsense_ca_cert = True

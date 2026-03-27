@@ -11,9 +11,6 @@
 #   opnsense-fail2ban.py -l DEBUG -a unban -i 11.22.33.44 -c
 
 
-# requires ca / host cert
-# in order to avoid Error SSL routines certificate verify failed
-
 # helpful hints found in the src code from opnsense-core
 # https://docs.opnsense.org/development/api/core/firewall.html
 # src/opnsense/mvc/app/views/OPNsense/Firewall/alias_util.volt
@@ -34,12 +31,22 @@ import sys
 
 import requests
 
-config = configparser.ConfigParser()
+
+def _cert_convert(value):
+    if value.lower() in ('true', '1', 'yes', 'on'):
+        return True
+    if value.lower() in ('false', '0', 'no', 'off'):
+        return False
+    return value  # leave all other values as strings
+
+
+config = configparser.ConfigParser(converters={'cert': _cert_convert})
 config.read(os.path.dirname(__file__) + '/opnsense-fail2ban.conf')
 
 # define endpoint and credentials
 api_key = config['DEFAULT']['opnsense_api_key']
 api_secret = config['DEFAULT']['opnsense_api_secret']
+ca_cert = config.getcert('DEFAULT', 'opnsense_ca_cert')
 
 # /api/<module>/<controller>/<command>/[<param1>/[<param2>/...]]
 api_url = 'https://%s/api' % config['DEFAULT']['opnsense_api_host']
@@ -61,7 +68,8 @@ def _send_request(url, method="post", headers=None, json_param=None):
         url,
         headers=headers,
         json=json_param,
-        auth=(api_key, api_secret)
+        auth=(api_key, api_secret),
+        verify=ca_cert,
     )
 
     if response.status_code == 200:
