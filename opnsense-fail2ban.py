@@ -106,7 +106,7 @@ def alias_util_post(aliasaction, ip):
 def kill_states(ip):
     """kill all states for a defined IP"""
     # ACL: Diagnostics: Show States
-    purl = '%s/%s/killStates' % (api_url, 'diagnostics/firewall')
+    purl = '%s/%s/kill_states' % (api_url, 'diagnostics/firewall')
     headers = {'Content-Type': 'application/json'}
     json_param = {'filter': '%s' % ip}
     return _send_request(purl, headers=headers, json_param=json_param)
