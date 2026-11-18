@@ -11,9 +11,6 @@
 #   opnsense-fail2ban.py -l DEBUG -a unban -i 11.22.33.44 -c
 
 
-# requires ca / host cert
-# in order to avoid Error SSL routines certificate verify failed
-
 # helpful hints found in the src code from opnsense-core
 # https://docs.opnsense.org/development/api/core/firewall.html
 # src/opnsense/mvc/app/views/OPNsense/Firewall/alias_util.volt
@@ -24,93 +21,109 @@
 
 # pylint: disable=invalid-name,missing-module-docstring,redefined-outer-name
 
-import sys
-import pprint
-import logging
 import argparse
+import configparser
 import json
+import logging
+import os
+import pprint
+import sys
+
 import requests
+import urllib3
+
+
+def _cert_convert(value):
+    if value.lower() in ('true', '1', 'yes', 'on'):
+        return True
+    if value.lower() in ('false', '0', 'no', 'off'):
+        return False
+    return value  # leave all other values as strings
+
+
+config = configparser.ConfigParser(converters={'cert': _cert_convert})
+config.read(os.path.dirname(__file__) + '/opnsense-fail2ban.conf')
 
 # define endpoint and credentials
-api_key = '{{ opnsense_api_key }}'
-api_secret = '{{ opnsense_api_secret }}'
+api_key = config['DEFAULT']['opnsense_api_key']
+api_secret = config['DEFAULT']['opnsense_api_secret']
+ca_cert = config.getcert('DEFAULT', 'opnsense_ca_cert')
+disable_urllib_warnings = config.getboolean('DEFAULT', 'disable_urllib_warnings')
+
+if disable_urllib_warnings:
+    urllib3.disable_warnings()
 
 # /api/<module>/<controller>/<command>/[<param1>/[<param2>/...]]
-api_url = 'https://{{ opnsense_api_host }}/api'
+api_url = 'https://%s/api' % config['DEFAULT']['opnsense_api_host']
 
 # default alias to use
-default_alias = '{{ opnsense_default_alias }}'
+default_alias = config['DEFAULT']['opnsense_default_alias']
 
-class LoggingAction(argparse.Action): # pylint: disable=missing-class-docstring
+
+class LoggingAction(argparse.Action):  # pylint: disable=missing-class-docstring
     def __call__(self, parser, namespace, values, option_string=None):
         # print '%r %r %r' % (namespace, values, option_string)
         logger = logging.getLogger()
         logger.setLevel(values)
         setattr(namespace, self.dest, values)
 
+
+def _send_request(url, method="post", headers=None, json_param=None):
+    response = getattr(requests, method)(
+        url,
+        headers=headers,
+        json=json_param,
+        auth=(api_key, api_secret),
+        verify=ca_cert,
+    )
+
+    if response.status_code == 200:
+        logger.debug('Request sent successfully. Response code: %d', response.status_code)
+        return json.loads(response.text)
+    else:
+        if logger.isEnabledFor(logging.DEBUG):
+            pprint.PrettyPrinter(indent=4).pprint(response)
+        sys.exit('ERROR @ %s: %s :: %s' % (url, response.status_code, response.text))
+
+
 def list_alias():
     """fetch alias via utils API and return a list of IPs"""
-    r = requests.get(
-        '%s/%s/%s' %
-            (api_url, 'firewall/alias_util/list', args.group,),
-        auth=(api_key, api_secret)
-        )
-    if r.status_code == 200:
-        cont = json.loads(r.text)
-        return [ad['ip'] for ad in cont['rows']]
-    sys.exit('ERROR @ request: %s :: %s' % (r.status_code, r.text,))
+    # ACL: Diagnostics: PF Table IP addresses
+    url = '%s/%s/%s' % (api_url, 'firewall/alias_util/list', args.group,)
+    cont = _send_request(url, method="get")
+    return [ad['ip'] for ad in cont['rows']]
+
 
 def alias_util_post(aliasaction, ip):
     """alias_util action"""
+    # ACL: Diagnostics: PF Table IP addresses
     purl = '%s/%s/%s/%s' % (api_url, 'firewall/alias_util', aliasaction, args.group)
     headers = {'Content-Type': 'application/json'}
-    r = requests.post(
-        purl,
-        headers=headers,
-        json={'address': '%s' % ip},
-        auth=(api_key, api_secret)
-        )
-    if r.status_code == 200:
-        logger.info('OK w/ code %s', r.status_code)
-    else:
-        if logger.isEnabledFor(logging.DEBUG):
-            pprint.PrettyPrinter(indent=4).pprint(r)
-        sys.exit('ERROR @ post: %s :: %s' % (r.status_code, r.text,))
+    json_param = {'address': '%s' % ip}
+    _send_request(purl, headers=headers, json_param=json_param)
 
-def get_states(ip):
-    """query states for a defined IP"""
-    purl = '%s/%s/queryStates' % (api_url, 'diagnostics/firewall')
-    headers = {'Content-Type': 'application/json'}
-    r = requests.post(
-        purl,
-        headers=headers,
-        json={'searchPhrase': '%s' % ip},
-        auth=(api_key, api_secret)
-        )
-    if r.status_code == 200:
-        return json.loads(r.text)
-    sys.exit('ERROR @ get_states: %s :: %s' % (r.status_code, r.text,))
 
 def kill_states(ip):
     """kill all states for a defined IP"""
-    purl = '%s/%s/killStates' % (api_url, 'diagnostics/firewall')
+    # ACL: Diagnostics: Show States
+    purl = '%s/%s/kill_states' % (api_url, 'diagnostics/firewall')
     headers = {'Content-Type': 'application/json'}
-    r = requests.post(
-        purl,
-        headers=headers,
-        json={'filter': '%s' % ip},
-        auth=(api_key, api_secret)
-        )
-    if r.status_code == 200:
-        return json.loads(r.text)
-    sys.exit('ERROR @ kill_states: %s :: %s' % (r.status_code, r.text,))
+    json_param = {'filter': '%s' % ip}
+    return _send_request(purl, headers=headers, json_param=json_param)
+
+
+def alias_reconfigure():
+    """apply modifications to the alias list"""
+    # ACL: Firewall: Alias: Edit
+    purl = '%s/%s/reconfigure' % (api_url, 'firewall/alias')
+    return _send_request(purl)
 
 
 logger = logging.getLogger()
 logging.basicConfig(
     level=logging.WARN,
     format='%(levelname)s\t[%(name)s] %(funcName)s: %(message)s'
-    )
+)
 
 parser = argparse.ArgumentParser(description='manipulate a opnsense alias by adding/removing IPs')
 # pylint: disable=protected-access
@@ -120,32 +133,32 @@ parser.add_argument(
     type=str,
     choices=[k for k in logging._nameToLevel if isinstance(k, str)],
     action=LoggingAction
-    )
+)
 parser.add_argument(
     '-g', '--group', type=str,
     default=default_alias,
     help='group/alias for actions (default: %s)' % default_alias
-    )
+)
 parser.add_argument(
     '-a', '--action', type=str,
-    choices=['ban', 'unban', 'flush', 'list'],
+    choices=['ban', 'unban', 'clear', 'list'],
     default='list',
     help='action to perform (default: list)'
-    )
+)
 parser.add_argument(
     '-i', '--ip', type=str,
     help='IP to ban/unban'
-    )
+)
 parser.add_argument(
     '-c', '--check',
     action='store_true', default=False,
     help='re-fetch and check alias after ban/unban'
-    )
+)
 parser.add_argument(
     '-k', '--kill',
     action='store_true', default=False,
     help='kill states after ban action for a IP'
-    )
+)
 
 args = parser.parse_args()
 
@@ -170,7 +183,7 @@ if args.action == 'ban':
     if args.ip in aliascont:
         logger.warning(
             'no need to ban IP %s as it already in the list %s', args.ip, ';'.join(aliascont)
-            )
+        )
         sys.exit()
 
     alias_util_post('add', args.ip)
@@ -189,13 +202,15 @@ if args.action == 'ban':
         if logger.isEnabledFor(logging.DEBUG):
             pprint.PrettyPrinter(indent=4).pprint(rkill)
 
+    alias_reconfigure()
+
 if args.action == 'unban':
     if not args.ip:
         sys.exit('ERROR: missing IP')
     if args.ip not in aliascont:
         logger.warning(
             'no need to unban IP %s as it is not in the list %s', args.ip, ';'.join(aliascont)
-            )
+        )
         sys.exit()
 
     alias_util_post('delete', args.ip)
@@ -208,12 +223,14 @@ if args.action == 'unban':
         else:
             logger.info('OK: missing new IP in cont')
 
-if args.action == 'flush':
+    alias_reconfigure()
+
+if args.action == 'clear':
     if not aliascont:
-        logger.warning('no need to flush %s as it is empty', args.group)
+        logger.warning('no need to clear %s as it is empty', args.group)
         sys.exit()
     # upstream issue https://github.com/opnsense/core/issues/4196
-    # flush seems not to be persistent
+    # clear seems not to be persistent
     logger.info('delete: %s', ','.join(aliascont))
     for ip in aliascont:
         logger.info('delete %s ...', ip)
@@ -223,6 +240,8 @@ if args.action == 'flush':
         aliascont = list_alias()
         logger.debug('current cont: "%s"', '; '.join(aliascont))
         if aliascont:
-            sys.exit('ERROR: list is not flushed')
+            sys.exit('ERROR: list is not cleared')
         else:
             logger.info('OK: list is empty')
+
+    alias_reconfigure()

@@ -18,20 +18,18 @@ fail2ban action script for opnsense
 ## usage
 
 ```
-usage: opnsense-fail2ban.py [-h] [-l {CRITICAL,FATAL,ERROR,WARN,WARNING,INFO,DEBUG,NOTSET}] [-g GROUP]
-                            [-a {ban,unban,flush,list}] [-i IP] [-c] [-k]
+usage: opnsense-fail2ban.py [-h] [-l {CRITICAL,FATAL,ERROR,WARN,WARNING,INFO,DEBUG,NOTSET}] [-g GROUP] [-a {ban,unban,clear,list}] [-i IP] [-c] [-k]
 
 manipulate a opnsense alias by adding/removing IPs
 
-optional arguments:
+options:
   -h, --help            show this help message and exit
-  -l {CRITICAL,FATAL,ERROR,WARN,WARNING,INFO,DEBUG,NOTSET}, --loglevel {CRITICAL,FATAL,ERROR,WARN,WARNING,INFO,DEBUG,NOTSET}
+  -l, --loglevel {CRITICAL,FATAL,ERROR,WARN,WARNING,INFO,DEBUG,NOTSET}
                         set loglevel
-  -g GROUP, --group GROUP
-                        group/alias for actions (default: {{ opnsense_default_alias }})
-  -a {ban,unban,flush,list}, --action {ban,unban,flush,list}
-                        action to perform
-  -i IP, --ip IP        IP to ban/unban
+  -g, --group GROUP     group/alias for actions (default: Fail2ban)
+  -a, --action {ban,unban,clear,list}
+                        action to perform (default: list)
+  -i, --ip IP           IP to ban/unban
   -c, --check           re-fetch and check alias after ban/unban
   -k, --kill            kill states after ban action for a IP
 ```
@@ -53,37 +51,41 @@ if you prefer to use the package manager instead of pip.
 
 ## setup
 
-The script uses jinja2 variables, so you have several options:
+1. In OPNSense create an alias with [Type: Hosts(s)](https://docs.opnsense.org/manual/aliases.html#alias-types).
+2. Create a new user with scrambled password and the following privileges:
+    * Diagnostics: PF Table IP addresses
+    * Diagnostics: Show States
+    * Firewall: Alias: Edit
+3. Download its API key and secret and edit the following within `opnsense-fail2ban.conf`:
+    * `opnsense_api_host`
+    * `opnsense_api_key`
+    * `opnsense_api_secret`
+    * `opnsense_default_alias`
+4. Define the following action in `/etc/fail2ban/action.d/opnsense-fail2ban.conf` for fail2ban:
+    ```ini
+    [Definition]
+    actionstart = /usr/local/sbin/opnsense-fail2ban.py --action clear
+    actionstop = /usr/local/sbin/opnsense-fail2ban.py --action clear
+    actioncheck = /bin/true
+    actionban = /usr/local/sbin/opnsense-fail2ban.py --kill --action ban --ip <ip>
+    actionunban = /usr/local/sbin/opnsense-fail2ban.py --action unban --ip <ip>
 
-### ansible
+    [Init]
+    name = opnsense-fail2ban
+    timeout = 120
+    ```
 
-Install the script using ansible and define the variables in your ansible var files.
-See [this post](https://zero-sys.net/ubloit/blog/opnsensefail2ban) for more details.
-
-### jinja2-cli
-
-Define your vars in a yaml file `jinja2.yml` (see [sample-jinja2.yml](sample-jinja2.yml)) and run:
-```
-make 
-```
-This will install `jinja2-cli` and generate `script/opnsense-fail2ban.py` with the jinja2 vars replaced according to your settings.
-
-### manual
-
-Edit `opnsense-fail2ban.py` and replace the jinja2 vars:
-
- * `{{ opnsense_api_host }}`
- * `{{ opnsense_api_key }}`
- * `{{ opnsense_api_secret }}`
- * `{{ opnsense_default_alias }}`
+    For the ban action, the `--kill` argument kills all states for the IP which is required to block its already established connections.
+5. Make this action default within `jail.local` either globally or within a specific jail:
+    ```ini
+   banaction = opnsense-fail2ban
+   banaction_allports = opnsense-fail2ban
+   ```
 
 ## caveats
 
 ### ssl
-In case you use a self-signed certificate on the opnsense firewall, you must import the opnsense (ca) certificate in order to trust it. And the value defined in `opnsense_api_host` must be valid in terms of ssl (i.e. the value must match the CN or a DNS or IP entry from the Alternative Names).
-
-### opnsense alias
-The opnsense alias to use should be of **Type**: *Hosts(s)* (https://docs.opnsense.org/manual/aliases.html#alias-types)
+See the documentation for `opnsense_ca_cert` key within [opnsense-fail2ban.conf.sample](./opnsense-fail2ban.conf.sample).
 
 ### diverged alias and fail2ban state
 Sometimes it might happen that the state of the alias and the fail2ban database might diverge (this can happen by manual editing the alias etc...).
