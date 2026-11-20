@@ -53,7 +53,8 @@ def list_alias():
     r = requests.get(
         '%s/%s/%s' %
             (api_url, 'firewall/alias_util/list', args.group,),
-        auth=(api_key, api_secret)
+        auth=(api_key, api_secret),
+        timeout=10
         )
     if r.status_code == 200:
         cont = json.loads(r.text)
@@ -68,7 +69,8 @@ def alias_util_post(aliasaction, ip):
         purl,
         headers=headers,
         json={'address': '%s' % ip},
-        auth=(api_key, api_secret)
+        auth=(api_key, api_secret),
+        timeout=10
         )
     if r.status_code == 200:
         logger.info('OK w/ code %s', r.status_code)
@@ -85,7 +87,8 @@ def get_states(ip):
         purl,
         headers=headers,
         json={'searchPhrase': '%s' % ip},
-        auth=(api_key, api_secret)
+        auth=(api_key, api_secret),
+        timeout=10
         )
     if r.status_code == 200:
         return json.loads(r.text)
@@ -99,7 +102,8 @@ def kill_states(ip):
         purl,
         headers=headers,
         json={'filter': '%s' % ip},
-        auth=(api_key, api_secret)
+        auth=(api_key, api_secret),
+        timeout=10
         )
     if r.status_code == 200:
         return json.loads(r.text)
