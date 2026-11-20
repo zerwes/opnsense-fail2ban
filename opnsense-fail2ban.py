@@ -22,7 +22,7 @@
 # https://docs.opnsense.org/development/api/core/diagnostics.html
 # src/opnsense/mvc/app/controllers/OPNsense/Diagnostics/Api/FirewallController.php
 
-# pylint: disable=invalid-name,missing-module-docstring,redefined-outer-name
+# pylint: disable=invalid-name,missing-module-docstring,redefined-outer-name,consider-using-f-string
 
 import sys
 import pprint
