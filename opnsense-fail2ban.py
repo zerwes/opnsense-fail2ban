@@ -108,7 +108,7 @@ def get_states(ip):
 
 def kill_states(ip):
     """kill all states for a defined IP"""
-    purl = '%s/%s/killStates' % (api_url, 'diagnostics/firewall')
+    purl = '%s/%s/kill_states' % (api_url, 'diagnostics/firewall')
     headers = {'Content-Type': 'application/json'}
     try:
         r = requests.post(
