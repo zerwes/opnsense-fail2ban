@@ -25,13 +25,12 @@ manipulate a opnsense alias by adding/removing IPs
 
 optional arguments:
   -h, --help            show this help message and exit
-  -l {CRITICAL,FATAL,ERROR,WARN,WARNING,INFO,DEBUG,NOTSET}, --loglevel {CRITICAL,FATAL,ERROR,WARN,WARNING,INFO,DEBUG,NOTSET}
+  -l, --loglevel {CRITICAL,FATAL,ERROR,WARN,WARNING,INFO,DEBUG,NOTSET}
                         set loglevel
-  -g GROUP, --group GROUP
-                        group/alias for actions (default: {{ opnsense_default_alias }})
-  -a {ban,unban,flush,list}, --action {ban,unban,flush,list}
-                        action to perform
-  -i IP, --ip IP        IP to ban/unban
+  -g, --group GROUP     group/alias for actions (default: {{ opnsense_default_alias }})
+  -a, --action {ban,unban,flush,list}
+                        action to perform (default: list)
+  -i, --ip IP           IP to ban/unban
   -c, --check           re-fetch and check alias after ban/unban
   -k, --kill            kill states after ban action for a IP
 ```
